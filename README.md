@@ -1,4 +1,4 @@
-# 🧠 ControlOS v1.0 – The Terminal Operating System
+# 🧠 ControlOS – The Terminal Operating System
 
 Welcome to **ControlOS**, a fully simulated command-line operating system written entirely in Bash.  
 It combines the structure and feel of a real OS with the flexibility of the shell, allowing users to experience  
