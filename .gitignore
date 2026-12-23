@@ -1,0 +1,14 @@
+/user.conf
+/user_notes.txt
+/config.txt
+/activation.code
+/system_log.txt
+/system.log
+/.controlos/
+/backups/
+/exports/
+/profile.json
+/workspace.json
+__pycache__/
+*.pyc
+.DS_Store

@@ -1,8 +1,3 @@
-#!/bin/bash
-clear
-echo "🐍 Welcome to Snake+"
-echo "--------------------"
-echo "(This is a placeholder demo.)"
-echo "Score: 0"
-echo ""
-read -p "Press Enter to exit..."
+#!/usr/bin/env bash
+# Compatibility shortcut. Keep setup, authentication and checks in one place.
+exec "$BASH" "$(dirname -- "$0")/boot.command" --snake

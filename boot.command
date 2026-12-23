@@ -1,27 +1,45 @@
-#!/bin/bash
-# ==============================================
-# 🚀 ControlOS Bootloader v1.2
-# ==============================================
-
-SYS_DIR="$HOME/ControlOS_Settings"
-source "$SYS_DIR/logger.sh"
-source "$SYS_DIR/status.sh"
-
-clear
-echo "=============================="
-echo "     ControlOS Booting...     "
-echo "=============================="
-sleep 1
-
-# 🔍 Перевіряємо, чи існує user.conf
-if [ ! -f "$SYS_DIR/user.conf" ]; then
-  show_status warn "No user configuration found."
-  log_event "WARN" "User configuration missing — launching setup."
-  bash "$SYS_DIR/setup.sh"
-  exit 0
+#!/usr/bin/env bash
+# One entry point for Finder, terminal and legacy shortcuts.
+umask 077
+unset CDPATH
+ROOT=$(cd -P -- "$(dirname -- "$0")" && pwd) || exit 1
+case ${1:-} in
+    --help|-h)
+        echo "Usage: boot.command [--check|--bios|--recovery|--notes|--store|--snake|--password|--logs|--monitor|--files|--calc|--tasks|--focus]"
+        echo "CONTROL_OS_HOME=/absolute/data/path   CONTROL_OS_LANG=uk|en   NO_COLOR=1"
+        exit 0 ;;
+    --check) exec "$BASH" "$ROOT/boot.check" ;;
+    ''|--bios|--recovery|--notes|--store|--snake|--password|--logs|--monitor|--files|--calc|--tasks|--focus) ;;
+    *) echo "Unknown option. Try --help." >&2; exit 2 ;;
+esac
+"$BASH" "$ROOT/boot.check" || exit 1
+DATA=${CONTROL_OS_HOME:-${HOME:?Missing HOME}/.controlos}
+python3 -I -B "$ROOT/lib/account.py" check "$DATA" || exit 1
+for module in ui logger notes recovery apps planner desktop; do
+    source "$ROOT/lib/$module.sh" || exit 1
+done
+init_ui
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+screen 'Sign in|Вхід'
+if ! python3 -I -B "$ROOT/lib/account.py" login "$DATA" "$LANGUAGE_OS"; then
+    log_event WARN 'Login cancelled or denied'
+    exit 1
 fi
-
-# 🧠 Якщо все ок, продовжуємо
-log_event "INFO" "System boot started successfully."
-bash "$SYS_DIR/boot.check" 2>/dev/null
-bash "$SYS_DIR/os.sh"
+log_event INFO 'Session started'
+case ${1:-} in
+    --bios) bios ;;
+    --recovery) recovery ;;
+    --notes) notes ;;
+    --store) store ;;
+    --snake) play_pulse ;;
+    --password) change_password ;;
+    --logs) logs ;;
+    --monitor) monitor ;;
+    --files) files ;;
+    --calc) calculator ;;
+    --tasks) tasks ;;
+    --focus) focus_timer ;;
+    *) desktop ;;
+esac
+log_event INFO 'Session closed'
