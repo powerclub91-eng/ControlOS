@@ -1,11 +1,11 @@
 # 🧠 ControlOS – The Terminal Operating System
 
-[Download ControlOS 2.0](https://github.com/powerclub91-eng/ControlOS/releases/tag/v2.0.0) · [Contributors](https://github.com/powerclub91-eng/ControlOS/graphs/contributors)
+[Download ControlOS.command (2.1)](https://github.com/powerclub91-eng/ControlOS/releases/download/v2.1.0/ControlOS.command) · [Contributors](https://github.com/powerclub91-eng/ControlOS/graphs/contributors)
 
-A miniature terminal desktop built in Bash, with Python standard-library helpers for profiles, data storage and a real-time game. ControlOS simulates a computer inside your terminal. Signing out closes the app and leaves the host running.
+ControlOS 2.1 fits the whole terminal desktop into one file. Download **ControlOS.command** and run it from any folder. The menus, apps, profile manager, backups and game are all inside. ControlOS simulates a computer inside your terminal. Signing out closes the app and leaves the host running.
 
 ```text
-  ◈  ControlOS   2.0   /   Desktop
+  ◈  ControlOS   2.1   /   Desktop
   ────────────────────────────────────
 
    ▸ 1  Notes
@@ -23,21 +23,21 @@ A miniature terminal desktop built in Bash, with Python standard-library helpers
 
 ## Quick start
 
-Use a UTF-8 terminal with Bash 3.2+ and Python 3.9+ including curses. The app uses standard Unix commands including awk, df and uptime. Run these commands in a checkout or an extracted release.
+Use a UTF-8 terminal with Bash 3.2+ and Python 3.9+ including curses. The app uses standard Unix commands including awk, df and uptime. Open Terminal in the folder where you saved the file. No ZIP extraction or installer is needed.
 
 ```bash
-bash boot.command --check
-bash boot.command
+bash ControlOS.command --check
+bash ControlOS.command
 ```
 
 Create a local name and a new password of at least eight characters. Avoid reusing a password from another service. On later launches you sign in with that password. No administrator access, package installation or network connection is needed to run the app once the prerequisites are installed.
 
 ## Українською
 
-Відкрийте Термінал у папці ControlOS. Для запуску потрібні Bash 3.2+ і Python 3.9+ з модулем curses.
+Завантажте лише [ControlOS.command](https://github.com/powerclub91-eng/ControlOS/releases/download/v2.1.0/ControlOS.command) і відкрийте Термінал у папці з цим файлом. Для запуску потрібні Bash 3.2+ і Python 3.9+ з модулем curses.
 
 ```bash
-CONTROL_OS_LANG=uk bash boot.command
+CONTROL_OS_LANG=uk bash ControlOS.command
 ```
 
 Під час першого запуску створіть ім’я та окремий пароль від восьми символів. Стрілками виберіть пункт і натисніть Enter або скористайтеся клавішею ліворуч від назви. Клавіша `q` повертає назад, а на робочому столі завершує сеанс. Мову можна змінити на час сеансу через `b` → `4`.
@@ -50,7 +50,7 @@ CONTROL_OS_LANG=uk bash boot.command
 - **Відновлення** доступне через `4`. Створіть копію клавішею `1` або виберіть `2`, номер копії й введіть `RESTORE`. Перед заміною даних система зберігає попередній стан.
 - **Snake+** починається з Enter. Керуйте стрілками або WASD, натисніть `p` для паузи, `q` для виходу.
 
-Дані зберігаються в `~/.controlos`. Нотатки та копії не зашифровані. Старі паролі не імпортуються.
+Дані зберігаються в `~/.controlos`. Нотатки та копії не зашифровані. Версія 2.1 використовує профіль і дані 2.0 автоматично. Паролі з версії 1 не імпортуються.
 
 ## Desktop guide
 
@@ -89,33 +89,34 @@ The calculator handles two decimal numbers and one of `+ - * /`, e.g. `-4 * 2.5`
 
 This login is part of a simulation. Anyone with access to your host account can read or change the data. Notes and snapshots are plain text. Deleting a note leaves its previous contents in backups. Backups exclude the password verifier and logs. Keep an independent copy of the data folder to recover from disk loss.
 
-- **Upgrade from v1** by extracting a fresh copy into a separate folder. Create a profile, then choose Notes → Import and type `IMPORT`. It reads `~/ControlOS_Settings/user_notes.txt` once per request, skips duplicates and leaves the source alone. Legacy account files are ignored.
-- **Restore** via `bash boot.command --recovery`. Select 2, enter a backup number (newest first) and type `RESTORE`. The app validates the selected snapshot and preserves the current workspace before replacing it. A malformed current file is saved with a `.damaged` extension.
+- **Upgrade from 2.0** by running the new file under the same host account with the same data directory. ControlOS reuses your profile, notes, tasks, timer, pins, scores and backups. Copying the program alone to another computer leaves your data behind.
+- **Upgrade from v1** by downloading the new file. Create a profile, then choose Notes → Import and type `IMPORT`. It reads `~/ControlOS_Settings/user_notes.txt` once per request, skips duplicates and leaves the source alone. Legacy account files are ignored.
+- **Restore** via `bash ControlOS.command --recovery`. Select 2, enter a backup number (newest first) and type `RESTORE`. The app validates the selected snapshot and preserves the current workspace before replacing it. A malformed current file is saved with a `.damaged` extension.
 - **Reset** requires `RESET` and clears notes, tasks, the timer, shortcuts and scores after a successful backup. It keeps the account. To try a fresh profile without affecting other data, set `CONTROL_OS_HOME` to a new absolute directory.
-- **Repair code** by running `bash boot.command --check` and replacing the program folder from a trusted distribution. The check tests required files and syntax. It does not verify authenticity.
+- **Repair code** by running `bash ControlOS.command --check` and replacing the single program file from a trusted release. The check tests Bash syntax, built-in functions, Python support and required tools. It does not verify authenticity.
 
-## Optional installation
+## Optional local copy
 
-Run directly from the extracted folder, or copy the distribution into a new directory. The installer refuses an existing destination. On macOS it can also mount a trusted ControlOS 2.0 image containing the distribution at its root.
+To keep an executable copy in an existing folder, use the built-in installer. It copies only the program and refuses to overwrite an existing file.
 
 ```bash
-bash installer.command . "$HOME/ControlOS"
-bash "$HOME/ControlOS/boot.command"
+mkdir -p "$HOME/Applications"
+bash ControlOS.command --install "$HOME/Applications/ControlOS.command"
 ```
 
 ## Development
 
 ```bash
-bash boot.command --help
-bash boot.command --tasks
-bash boot.command --focus
-NO_COLOR=1 CONTROL_OS_LANG=en bash boot.command --bios
+bash ControlOS.command --help
+bash ControlOS.command --tasks
+bash ControlOS.command --focus
+NO_COLOR=1 CONTROL_OS_LANG=en bash ControlOS.command --bios
 python3 -B -m unittest discover -s tests -v
 ```
 
-Legacy launchers forward to `boot.command`. The Bash menus live under `lib/`. Python helpers handle the account, workspace and game. Update `boot.check` and `package.files` when adding a runtime module. Tests create disposable home directories and accept `TEST_BASH` to select a Bash executable.
+The runtime source is **ControlOS.command**. Bash runs the menus and supplies the embedded Python program through standard input. The program restores the original input stream for prompts and games. There are no local module imports, extracted helper files or network downloads. The tests are optional and run in disposable home directories. Set `TEST_BASH` to select a Bash executable.
 
 ## Contributors
 
 - [Arsenii](https://github.com/powerclub91-eng) created ControlOS and maintains the project.
-- [Codex](https://github.com/codex), OpenAI’s coding agent, contributed to the 2.0 desktop, apps, recovery tools and automated tests.
+- [Codex](https://github.com/codex), OpenAI’s coding agent, contributed to the desktop, apps, recovery tools, single-file release and automated tests.

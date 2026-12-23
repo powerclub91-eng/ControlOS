@@ -1,3 +1,0 @@
-ControlOS 2.0
-Author: Kulichuk Arsenii
-Run ./boot.command --help for options.

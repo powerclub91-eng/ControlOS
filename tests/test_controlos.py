@@ -4,15 +4,19 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "lib"))
-from pulse import Trail, WIDTH
-from planner import change_timer, timer_label
 from unittest.mock import patch
+
+APP = Path(__file__).resolve().parents[1] / "ControlOS.command"
+# Unit-test the embedded Python directly without importing from sibling files.
+source = APP.read_text(encoding="utf-8").split("<<'CONTROL_OS_PYTHON'\n", 1)[1]
+source = source.split("\nCONTROL_OS_PYTHON\n", 1)[0]
+engine = {"__name__": "controlos"}
+exec(compile(source, str(APP), "exec"), engine)
+Trail, WIDTH = engine["Trail"], engine["WIDTH"]
+change_timer, timer_label = engine["change_timer"], engine["timer_label"]
 
 BASH = os.environ.get("TEST_BASH", "/bin/bash")
 PASSWORD = "sample-password"
@@ -30,8 +34,8 @@ class ControlOS(unittest.TestCase):
         self.env = dict(os.environ, HOME=str(self.home), CONTROL_OS_LANG="en",
                         CONTROL_OS_HOME=str(self.data), TERM="dumb")
 
-    def invoke(self, text="", *args, script="boot.command", success=True):
-        result = subprocess.run([BASH, str(ROOT / script), *args], input=text,
+    def invoke(self, text="", *args, script=APP, success=True):
+        result = subprocess.run([BASH, str(script), *args], input=text,
                                 text=True, cwd=self.home, env=self.env,
                                 timeout=20, capture_output=True)
         output = result.stdout + result.stderr
@@ -48,29 +52,51 @@ class ControlOS(unittest.TestCase):
         self.assertFalse(self.data.exists())
         self.invoke("", "--unknown", success=False)
 
-    def test_missing_empty_and_broken_module(self):
-        target = self.home / "fresh install"
-        self.invoke("", str(ROOT), str(target), script="installer.command")
-        self.assertFalse((target / "user.conf").exists())
-        self.assertTrue(os.access(target / "boot.command", os.X_OK))
-        self.invoke("", "--check", script=target / "boot.command")
-        self.invoke("", str(ROOT), str(target), script="installer.command", success=False)
-        file = target / "lib/notes.sh"
-        original = file.read_text()
-        file.unlink()
-        for content in (None, "", "if [[", original):
-            if content is not None:
-                file.write_text(content)
-            output = self.invoke("", "--check", script=target / "boot.command",
-                                 success=content == original)
-            if content != original:
-                self.assertIn("notes.sh", output)
+    def test_isolated_file_and_rename(self):
+        folder = self.home / "Тест 2.1"
+        folder.mkdir()
+        single = folder / "My desktop.command"
+        shutil.copyfile(APP, single)
+        single.chmod(0o400)
+        self.assertEqual(self.invoke("", "--version", script=single).strip(), "ControlOS 2.1")
+        self.invoke(NEW + "1\n2\nHello\nq\n6\n2\nShip\nq\nq\n", script=single)
+        self.assertEqual(self.state()["tasks"][0]["title"], "Ship")
+        self.assertIn("Hello", self.invoke(PASSWORD + "\n1\nq\n", "--notes", script=single))
+        self.assertEqual(list(folder.iterdir()), [single])
+        self.assertEqual(single.read_bytes(), APP.read_bytes())
+
+    def test_install_only_one_file(self):
+        folder = self.home / "fresh install"
+        folder.mkdir()
+        self.invoke("", "--install", str(folder))
+        single = folder / APP.name
+        self.assertEqual(list(folder.iterdir()), [single])
+        self.assertTrue(os.access(single, os.X_OK))
+        self.assertEqual(single.read_bytes(), APP.read_bytes())
+        self.invoke("", "--check", script=single)
+        self.invoke("", "--install", str(folder), success=False)
         self.assertFalse(self.data.exists())
 
-    def test_invalid_install_does_not_leave_partial_target(self):
-        dest = self.home / "os"
-        self.invoke("", str(self.home), str(dest), script="installer.command", success=False)
-        self.assertEqual(list(self.home.iterdir()), [])
+    def test_no_overwrite_on_install(self):
+        target = self.home / "existing"
+        target.write_text("keep")
+        link = self.home / "link"
+        link.symlink_to(target)
+        for path in target, link, self.home / "missing" / "file":
+            self.invoke("", "--install", str(path), success=False)
+        self.assertEqual(target.read_text(), "keep")
+        self.assertTrue(link.is_symlink())
+        self.assertFalse(self.data.exists())
+
+    def test_check_fails_on_damaged_engine_or_shell(self):
+        single = self.home / "broken.command"
+        original = APP.read_text(encoding="utf-8")
+        for broken in (original.replace("import curses", "import ?"),
+                       original.replace("desktop() {", "missing_desktop() {"),
+                       original + "\nif [[\n"):
+            single.write_text(broken, encoding="utf-8")
+            self.invoke("", "--check", script=single, success=False)
+        self.assertFalse(self.data.exists())
 
     def test_login_and_shortcuts(self):
         self.invoke(NEW + "q\n")
@@ -78,9 +104,9 @@ class ControlOS(unittest.TestCase):
         self.assertEqual(self.profile.stat().st_mode & 0o777, 0o600)
         for path in self.data.iterdir():
             self.assertNotIn(PASSWORD, path.read_text())
-        denied = self.invoke("no\nno\nno\n", script="notes.sh", success=False)
+        denied = self.invoke("no\nno\nno\n", "--notes", success=False)
         self.assertNotIn("All notes", denied)
-        self.assertIn("Desktop", self.invoke(PASSWORD + "\n", script="os.sh"))
+        self.assertIn("Desktop", self.invoke(PASSWORD + "\n"))
 
     def test_bad_setup_and_eof(self):
         for attempt in ("", "\n", "name\nshort\n", "name\nlong-password\nother\n"):
@@ -215,7 +241,7 @@ class ControlOS(unittest.TestCase):
 
 
 class Timer(unittest.TestCase):
-    @patch("planner.time.time")
+    @patch("time.time")
     def test_deadline_pause_resume_expiry(self, clock):
         def english(en, uk):
             return en
