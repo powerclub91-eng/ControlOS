@@ -30,7 +30,7 @@ recovery() {
                [[ -n $id ]] || continue
                ask 'Type RESTORE to replace workspace >|Введіть RESTORE для заміни даних >' || return
                [[ $ANSWER == RESTORE ]] && workspace restore "$id" && log_event INFO 'Backup restored' ;;
-            3) t 'Notes, pins and scores will be backed up and cleared.|Буде створено копію та очищено нотатки, ярлики й рекорди.'
+            3) t 'Notes, tasks, timer, pins and scores will be backed up and cleared.|Буде створено копію та очищено нотатки, завдання, таймер, ярлики й рекорди.'
                printf '\n'
                ask 'Type RESET to confirm >|Для підтвердження введіть RESET >' || return
                [[ $ANSWER == RESET ]] && workspace reset && log_event WARN 'Workspace reset' ;;

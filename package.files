@@ -18,6 +18,8 @@ lib/apps.sh
 lib/desktop.sh
 lib/logger.sh
 lib/notes.sh
+lib/planner.py
+lib/planner.sh
 lib/pulse.py
 lib/recovery.sh
 lib/storage.py

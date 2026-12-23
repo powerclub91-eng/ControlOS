@@ -38,6 +38,8 @@ pause_ui() {
 
 # Pass pairs of shortcuts and captions after the title.
 menu() {
+    local clock=0
+    if [[ $1 == --clock ]]; then clock=1; shift; fi
     local title=$1 key rest i selected=0
     local keys=() labels=()
     shift
@@ -58,7 +60,15 @@ menu() {
         done
         if (( INTERACTIVE )); then
             printf '\n  %s%s%s ' "$MUTED" "$(t '↑ ↓  Enter  or shortcut|↑ ↓  Enter  або клавіша')" "$RESET"
-            IFS= read -rsn1 key || return 1
+            if (( clock )) && [[ $title == 'Focus '* || $title == 'Фокус '* ]]; then
+                if ! IFS= read -rsn1 -t 1 key; then
+                    [[ -t 0 ]] || return 1
+                    title=$(workspace timer) || return 1
+                    continue
+                fi
+            else
+                IFS= read -rsn1 key || return 1
+            fi
             case $key in
                 $'\033')
                     IFS= read -rsn2 -t 1 rest || continue

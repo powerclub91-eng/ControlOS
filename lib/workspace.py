@@ -5,6 +5,7 @@ import re
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from planner import change_tasks, change_timer, export_notes, show_tasks, timer_label, valid_plan
 from storage import clean, locked, private_directory, read_json, save_json
 
 APPS = ("calc", "monitor", "files")
@@ -12,12 +13,17 @@ SNAPSHOT = re.compile(r"[0-9]{8}-[0-9]{6}-[0-9]{6}")
 
 
 def empty():
-    return dict(version=1, notes=[], pins=[], best=0)
+    return dict(version=2, notes=[], pins=[], best=0, tasks=[], next_id=1, timer=0)
 
 
 def validate(state):
+    # The original desktop build stored only notes, pins and the Pulse score.
+    if (isinstance(state, dict) and state.keys() == {"version", "notes", "pins", "best"}
+            and type(state["version"]) is int and state["version"] == 1):
+        state = dict(state, version=2, tasks=[], next_id=1, timer=0)
     if not (isinstance(state, dict) and state.keys() == empty().keys()
-            and state["version"] == 1 and type(state["best"]) is int
+            and type(state["version"]) is int and state["version"] == 2 and valid_plan(state)
+            and type(state["best"]) is int
             and 0 <= state["best"] <= 9999
             and isinstance(state["notes"], list) and all(map(clean, state["notes"]))
             and isinstance(state["pins"], list) and all(p in APPS for p in state["pins"])):
@@ -72,6 +78,20 @@ def run(directory, lang, action, arg=""):
 
     notes = state["notes"]
     pins = state["pins"]
+    if action == "tasks":
+        show_tasks(state, t)
+        return
+    if action == "timer":
+        print(timer_label(state["timer"], t))
+        return
+    if action == "dashboard":
+        left = sum(not task["done"] for task in state["tasks"])
+        label = timer_label(state["timer"], t) if state["timer"] else t("Focus timer", "Таймер фокусування")
+        print(left, " ".join(pins), label, sep="|")
+        return
+    if action == "export":
+        export_notes(directory, notes, t)
+        return
     if action == "show":
         matches = [f"  {i:>3}  {note}" for i, note in enumerate(notes, 1)
                    if arg.casefold() in note.casefold()]
@@ -97,6 +117,15 @@ def run(directory, lang, action, arg=""):
             pins.remove(arg)
         else:
             pins.append(arg)
+    elif action.startswith("task-"):
+        if action == "task-clear":
+            if not any(task["done"] for task in state["tasks"]):
+                print(t("No completed tasks.", "Немає виконаних завдань."))
+                return
+            snapshot(backups, state)
+        change_tasks(state, action, arg, t)
+    elif action.startswith("timer-"):
+        state["timer"] = change_timer(state["timer"], action, arg, t)
     elif action == "score":
         state["best"] = max(state["best"], int(arg))
     elif action == "add":

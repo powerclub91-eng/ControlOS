@@ -9,6 +9,7 @@ store() {
         menu 'iStore  /  Apps|iStore  /  Програми' \
             1 'Calculator|Калькулятор' 2 'Monitor|Монітор' 3 'Files|Файли' \
             4 'Snake+  /  Pulse' 5 'Notes|Нотатки' \
+            6 'Tasks|Завдання' 7 'Focus timer|Таймер фокусування' \
             c "$calc_label Pin calculator|$calc_label Ярлик калькулятора" \
             m "$monitor_label Pin monitor|$monitor_label Ярлик монітора" \
             f "$files_label Pin files|$files_label Ярлик файлів" \
@@ -19,6 +20,8 @@ store() {
             3) files ;;
             4) play_pulse ;;
             5) notes ;;
+            6) tasks ;;
+            7) focus_timer ;;
             c) workspace pin calc || pause_ui ;;
             m) workspace pin monitor || pause_ui ;;
             f) workspace pin files || pause_ui ;;

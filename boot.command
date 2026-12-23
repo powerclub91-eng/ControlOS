@@ -5,17 +5,17 @@ unset CDPATH
 ROOT=$(cd -P -- "$(dirname -- "$0")" && pwd) || exit 1
 case ${1:-} in
     --help|-h)
-        echo "Usage: boot.command [--check|--bios|--recovery|--notes|--store|--snake|--password|--logs|--monitor|--files|--calc]"
+        echo "Usage: boot.command [--check|--bios|--recovery|--notes|--store|--snake|--password|--logs|--monitor|--files|--calc|--tasks|--focus]"
         echo "CONTROL_OS_HOME=/absolute/data/path   CONTROL_OS_LANG=uk|en   NO_COLOR=1"
         exit 0 ;;
     --check) exec "$BASH" "$ROOT/boot.check" ;;
-    ''|--bios|--recovery|--notes|--store|--snake|--password|--logs|--monitor|--files|--calc) ;;
+    ''|--bios|--recovery|--notes|--store|--snake|--password|--logs|--monitor|--files|--calc|--tasks|--focus) ;;
     *) echo "Unknown option. Try --help." >&2; exit 2 ;;
 esac
 "$BASH" "$ROOT/boot.check" || exit 1
 DATA=${CONTROL_OS_HOME:-${HOME:?Missing HOME}/.controlos}
 python3 -I -B "$ROOT/lib/account.py" check "$DATA" || exit 1
-for module in ui logger notes recovery apps desktop; do
+for module in ui logger notes recovery apps planner desktop; do
     source "$ROOT/lib/$module.sh" || exit 1
 done
 init_ui
@@ -38,6 +38,8 @@ case ${1:-} in
     --monitor) monitor ;;
     --files) files ;;
     --calc) calculator ;;
+    --tasks) tasks ;;
+    --focus) focus_timer ;;
     *) desktop ;;
 esac
 log_event INFO 'Session closed'

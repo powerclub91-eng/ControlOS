@@ -11,6 +11,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "lib"))
 from pulse import Trail, WIDTH
+from planner import change_timer, timer_label
+from unittest.mock import patch
 
 BASH = os.environ.get("TEST_BASH", "/bin/bash")
 PASSWORD = "sample-password"
@@ -148,6 +150,60 @@ class ControlOS(unittest.TestCase):
         self.invoke(PASSWORD + "\n3\nRESET\nq\n", "--recovery")
         self.assertEqual(self.workspace.read_bytes(), previous)
 
+    def test_task_ids_progress_and_restore(self):
+        self.invoke(NEW + "6\n2\nalpha\n2\nbeta\n3\n1\n4\nCLEAR\nq\nq\n")
+        self.assertEqual(self.state()["tasks"], [{"id": 2, "title": "beta", "done": False}])
+        self.invoke(f"{PASSWORD}\n2\n1\nRESTORE\nq\n", "--recovery")
+        self.assertTrue(self.state()["tasks"][0]["done"])
+        output = self.invoke(f"{PASSWORD}\n3\n1\n3\n0\n2\n\n1\nq\n", "--tasks")
+        self.assertIn("0/2 completed", output)
+        self.assertIn("Unknown task.", output)
+        self.assertFalse(self.state()["tasks"][0]["done"])
+        self.assertEqual(len(self.state()["tasks"]), 2)
+
+    def test_upgrade_and_export(self):
+        self.invoke(NEW + "q\n")
+        legacy = dict(version=1, notes=["Зустріч о 10:00"], best=3, pins=["calc"])
+        self.workspace.write_text(json.dumps(legacy))
+        self.invoke(f"{PASSWORD}\n6\n2\nPrivate task\nq\n1\n7\n7\nq\nq\n")
+        files = list((self.data / "exports").glob("notes-*.txt"))
+        self.assertEqual(len(files), 2)
+        for export in files:
+            self.assertEqual(export.read_text(), "Зустріч о 10:00\n")
+            self.assertEqual(export.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(self.state()["version"], 2)
+        self.assertEqual(self.state()["best"], 3)
+        self.assertEqual(self.state()["pins"], ["calc"])
+
+    def test_legacy_backup_restore(self):
+        self.invoke(NEW + "2\none\n4\nno\nq\n", "--tasks")
+        folder = self.data / "backups"
+        folder.mkdir(mode=0o700)
+        old = dict(version=1, notes=["legacy"], best=5, pins=[])
+        (folder / "20250101-123000-000000.json").write_text(json.dumps(old))
+        self.invoke(f"{PASSWORD}\n2\n1\nRESTORE\nq\n", "--recovery")
+        self.assertEqual(self.state()["tasks"], [])
+        self.assertEqual(self.state()["notes"], ["legacy"])
+
+    def test_timer_shortcut_and_pause(self):
+        text = self.invoke(NEW + "3\n181\n1\n2\np\nq\n", "--focus")
+        self.assertIn("1–180 minutes", text)
+        self.assertIn("Stop the current timer first", text)
+        self.assertLess(self.state()["timer"], 0)
+        output = self.invoke(f"{PASSWORD}\n7\np\ns\nq\nq\n")
+        self.assertIn("Paused", output)
+        self.assertEqual(self.state()["timer"], 0)
+
+    def test_malformed_task_backup(self):
+        self.invoke(NEW + "6\n2\nsave\nq\n4\n1\nq\nq\n")
+        backup, = (self.data / "backups").glob("*.json")
+        corrupt = self.state()
+        corrupt["tasks"][0]["done"] = "yes"
+        backup.write_text(json.dumps(corrupt))
+        original = self.workspace.read_bytes()
+        self.invoke(f"{PASSWORD}\n2\n1\nRESTORE\nq\n", "--recovery")
+        self.assertEqual(self.workspace.read_bytes(), original)
+
     def test_store_and_calc(self):
         output = self.invoke(NEW + "5\nc\nq\nc\n-4 * 2.5\n1/0\n$(touch unsafe)\nq\nq\n")
         self.assertIn("= -10", output)
@@ -156,6 +212,23 @@ class ControlOS(unittest.TestCase):
         self.assertEqual(self.state()["pins"], ["calc"])
         self.invoke(PASSWORD + "\nc\nq\n", "--store")
         self.assertEqual(self.state()["pins"], [])
+
+
+class Timer(unittest.TestCase):
+    @patch("planner.time.time")
+    def test_deadline_pause_resume_expiry(self, clock):
+        def english(en, uk):
+            return en
+        clock.return_value = 10000
+        timer = change_timer(0, "timer-start", "1", english)
+        clock.return_value += 10
+        self.assertEqual(timer_label(timer, english), "Focus 00:50")
+        timer = change_timer(timer, "timer-toggle", "", english)
+        clock.return_value += 600
+        self.assertEqual(timer_label(timer, english), "Paused 00:50")
+        timer = change_timer(timer, "timer-toggle", "", english)
+        clock.return_value += 50
+        self.assertEqual(timer_label(timer, english), "Time's up!")
 
 
 class Pulse(unittest.TestCase):

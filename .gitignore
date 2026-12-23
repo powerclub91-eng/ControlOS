@@ -6,6 +6,7 @@
 /system.log
 /.controlos/
 /backups/
+/exports/
 /profile.json
 /workspace.json
 __pycache__/

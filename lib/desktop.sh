@@ -1,8 +1,9 @@
 desktop() {
-    local pins shortcuts
+    local pins shortcuts summary left timer
     while :; do
         shortcuts=()
-        if pins=$(workspace pins); then
+        if summary=$(workspace dashboard); then
+            IFS='|' read -r left pins timer <<< "$summary"
             case " $pins " in *' calc '*) shortcuts+=(c 'Calculator|Калькулятор') ;; esac
             case " $pins " in *' monitor '*) shortcuts+=(m 'Monitor|Монітор') ;; esac
             case " $pins " in *' files '*) shortcuts+=(f 'Files|Файли') ;; esac
@@ -15,6 +16,7 @@ desktop() {
             1 'Notes|Нотатки' 2 'Activity log|Журнал подій' \
             3 'Snake+  /  Pulse' 4 'Recovery|Відновлення' \
             5 'iStore  /  Apps|iStore  /  Програми' \
+            6 "Tasks  ($left open)|Завдання  ($left відкрито)" 7 "$timer" \
             "${shortcuts[@]}" b 'BIOS  /  Settings|BIOS  /  Налаштування' \
             q 'Sign out|Вийти' || return
         case $CHOICE in
@@ -23,6 +25,8 @@ desktop() {
             3) play_pulse ;;
             4) recovery ;;
             5) store ;;
+            6) tasks ;;
+            7) focus_timer ;;
             b) bios ;;
             c) calculator ;;
             m) monitor ;;

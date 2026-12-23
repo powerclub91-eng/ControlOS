@@ -4,7 +4,7 @@ unset CDPATH
 cd -P -- "${1:-$(dirname -- "$0")}" || exit 1
 failed=0
 modules=()
-for file in boot.command boot.check lib/{ui,desktop,notes,recovery,apps,logger}.sh lib/{account,workspace,storage,pulse}.py; do
+for file in boot.command boot.check lib/{ui,desktop,notes,recovery,apps,planner,logger}.sh lib/{account,workspace,storage,planner,pulse}.py; do
     if [[ ! -f $file || ! -s $file || ! -r $file || -L $file ]]; then
         echo "Missing, empty or unreadable: $file" >&2
         failed=1
