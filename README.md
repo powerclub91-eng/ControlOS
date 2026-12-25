@@ -119,4 +119,25 @@ The runtime source is **ControlOS.command**. Bash runs the menus and supplies th
 ## Contributors
 
 - [Arsenii](https://github.com/powerclub91-eng) created ControlOS and maintains the project.
+- [Claude](https://github.com/claude), Anthropic’s AI assistant, helped Arsenii build the first version of ControlOS.
 - [Codex](https://github.com/codex), OpenAI’s coding agent, contributed to the desktop, apps, recovery tools, single-file release and automated tests.
+
+<details>
+<summary>The original ControlOS 1.0 menu</summary>
+
+From the [first version of the desktop](https://github.com/powerclub91-eng/ControlOS/blob/173fe034db383235d385a84ba5cd6a18703e37ea/os.sh#L37-L46).
+
+```text
+╔══════════════════════════════════════╗
+║            CONTROL OS  v1.0          ║
+╠══════════════════════════════════════╣
+║  [1] 📝 Notes                        ║
+║  [2] 🧠 Log Viewer                   ║
+║  [3] 🐍 Snake+                       ║
+║  [4] 🔧 Restore System               ║
+║  [5] 🛒 iStore (App Center)          ║
+║  [6] 💻 Exit                         ║
+╚══════════════════════════════════════╝
+```
+
+</details>
